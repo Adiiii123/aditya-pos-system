@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aditya Stationary - POS System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --blue:#1a3a8f; --blue-light:#2a52c9; --blue-pale:#e8eeff;
+    --green:#1a8f5a; --red:#c0392b; --orange:#e67e22; --purple:#7c3aed;
+    --text:#1a1a2e; --muted:#6b7280; --border:#dde2f0;
+    --bg:#f4f6fb; --white:#ffffff;
+    --shadow:0 4px 20px rgba(26,58,143,0.10); --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+  .app{display:flex;flex-direction:column;min-height:100vh;}
+
+  .header{background:var(--blue);color:#fff;padding:18px 32px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 12px rgba(26,58,143,0.18);}
+  .header h1{font-size:1.35rem;font-weight:700;}
+  .header small{font-size:0.8rem;opacity:0.75;display:block;}
+  .header-right{font-family:'DM Mono',monospace;font-size:0.82rem;opacity:0.8;text-align:right;}
+
+  .nav{display:flex;background:var(--white);border-bottom:2px solid var(--border);}
+  .nav-btn{flex:1;padding:16px;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:0.95rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;position:relative;top:2px;}
+  .nav-btn:hover{color:var(--blue);background:var(--blue-pale);}
+  .nav-btn.active{color:var(--blue);border-bottom:3px solid var(--blue);}
+
+  .main{flex:1;padding:28px 32px;max-width:1400px;margin:0 auto;width:100%;}
+  .tab{display:none;} .tab.active{display:block;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+
+  .card{background:var(--white);border-radius:var(--radius);padding:26px 28px;box-shadow:var(--shadow);border:1px solid var(--border);}
+  .card h3{font-size:1rem;font-weight:700;color:var(--blue);margin-bottom:18px;}
+
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .form-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .fg{margin-bottom:14px;}
+  .fg label{display:block;font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;}
+  .fg input,.fg select{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.95rem;background:var(--white);color:var(--text);transition:border 0.2s;}
+  .fg input:focus,.fg select:focus{outline:none;border-color:var(--blue);}
+  .hint{font-size:0.75rem;color:var(--muted);margin-top:4px;}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;transition:all 0.18s;}
+  .btn:hover{filter:brightness(1.1);transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn-blue{background:var(--blue);color:#fff;}
+  .btn-green{background:var(--green);color:#fff;}
+  .btn-red{background:var(--red);color:#fff;}
+  .btn-purple{background:var(--purple);color:#fff;}
+  .btn-ghost{background:var(--blue-pale);color:var(--blue);}
+  .btn-sm{padding:6px 13px;font-size:0.82rem;border-radius:8px;}
+
+  .search-wrap{position:relative;}
+  .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);}
+  .search-input{width:100%;padding:10px 14px 10px 38px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.95rem;background:var(--white);color:var(--text);}
+  .search-input:focus{outline:none;border-color:var(--blue);}
+
+  .table-wrap{overflow-x:auto;margin-top:18px;}
+  table{width:100%;border-collapse:collapse;font-size:0.9rem;}
+  thead tr{background:var(--blue-pale);}
+  th{padding:10px 14px;text-align:left;font-size:0.78rem;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:0.05em;}
+  td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#f7f9ff;}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.78rem;font-weight:600;}
+  .badge-green{background:#d4f5e9;color:#146c43;}
+  .badge-red{background:#fde8e8;color:#991b1b;}
+  .badge-orange{background:#fef3cd;color:#92400e;}
+  .badge-purple{background:#ede9fe;color:#6d28d9;}
+  .badge-blue{background:var(--blue-pale);color:var(--blue);}
+
+  /* PAYMENT */
+  .payment-toggle{display:flex;gap:10px;margin-top:4px;}
+  .pay-btn{flex:1;padding:11px;border:2px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.92rem;font-weight:600;cursor:pointer;background:var(--white);color:var(--muted);transition:all 0.18s;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .pay-btn:hover{border-color:var(--blue);color:var(--blue);}
+  .pay-btn.cash-on{border-color:var(--green);background:#d4f5e9;color:var(--green);}
+  .pay-btn.online-on{border-color:var(--purple);background:#ede9fe;color:var(--purple);}
+
+  /* BILL ITEMS */
+  .bill-items-list{max-height:300px;overflow-y:auto;margin:10px 0;}
+  .bill-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--blue-pale);border-radius:10px;margin-bottom:8px;}
+  .bill-row-info{flex:1;}
+  .bill-row-name{font-weight:600;font-size:0.9rem;}
+  .bill-disc-tag{font-size:0.72rem;color:var(--green);font-weight:600;margin-top:2px;}
+  .bill-row-price{font-family:'DM Mono',monospace;font-size:0.9rem;color:var(--muted);min-width:78px;text-align:right;}
+  .qty-ctrl{display:flex;align-items:center;gap:6px;}
+  .qty-btn{width:28px;height:28px;border:none;border-radius:7px;background:var(--blue);color:#fff;font-size:1rem;cursor:pointer;font-weight:700;display:flex;align-items:center;justify-content:center;}
+  .qty-btn:hover{background:var(--blue-light);}
+  .qty-val{font-family:'DM Mono',monospace;font-weight:600;font-size:0.95rem;min-width:24px;text-align:center;}
+
+  .totals-box{background:var(--blue);color:#fff;border-radius:var(--radius);padding:20px 24px;margin-top:14px;}
+  .totals-row{display:flex;justify-content:space-between;margin-bottom:7px;font-size:0.93rem;opacity:0.85;}
+  .totals-row.final{font-size:1.5rem;font-weight:700;opacity:1;margin-top:10px;border-top:1px solid rgba(255,255,255,0.25);padding-top:10px;font-family:'DM Mono',monospace;}
+
+  .sr-list{margin-top:6px;max-height:260px;overflow-y:auto;}
+  .sr-item{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:10px;margin-bottom:6px;background:var(--bg);border:1px solid var(--border);cursor:pointer;transition:all 0.15s;}
+  .sr-item:hover{background:var(--blue-pale);border-color:var(--blue);}
+  .sr-name{font-weight:600;font-size:0.9rem;}
+  .sr-meta{font-size:0.78rem;color:var(--muted);margin-top:2px;}
+  .sr-disc{font-size:0.73rem;color:var(--green);font-weight:600;margin-top:2px;}
+  .sr-price{font-family:'DM Mono',monospace;font-weight:700;color:var(--blue);text-align:right;font-size:0.9rem;}
+
+  .bill-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .bill-hint{font-size:0.77rem;color:var(--muted);margin-top:8px;text-align:center;}
+
+  /* HISTORY */
+  .hist-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+  .hist-toolbar .search-wrap{flex:1;min-width:200px;}
+  .filter-btn{padding:7px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.83rem;font-weight:600;cursor:pointer;background:var(--white);color:var(--muted);transition:all 0.15s;white-space:nowrap;}
+  .filter-btn.active,.filter-btn:hover{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+  .bill-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;}
+  .bill-card-left h4{font-weight:700;font-size:0.95rem;}
+  .bill-card-left p{font-size:0.8rem;color:var(--muted);margin-top:3px;}
+  .bill-card-right{text-align:right;flex-shrink:0;margin-left:14px;}
+  .bill-total-amt{font-family:'DM Mono',monospace;font-size:1.2rem;font-weight:700;color:var(--blue);}
+
+  .stat-card{background:var(--white);border-radius:var(--radius);padding:20px 22px;border:1px solid var(--border);box-shadow:var(--shadow);}
+  .stat-label{font-size:0.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;}
+  .stat-value{font-size:1.8rem;font-weight:700;font-family:'DM Mono',monospace;color:var(--blue);}
+
+  /* INFO BOX */
+  .info-box{background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px 15px;font-size:0.82rem;color:#166534;margin-top:14px;line-height:1.6;}
+
+  /* ===== QR MODAL ===== */
+  .qr-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:2000;justify-content:center;align-items:center;}
+  .qr-modal-overlay.open{display:flex;}
+  .qr-modal{background:#fff;border-radius:20px;padding:32px 36px;max-width:420px;width:92%;box-shadow:0 24px 70px rgba(0,0,0,0.25);text-align:center;}
+  .qr-modal h3{font-size:1.15rem;font-weight:700;color:var(--purple);margin-bottom:4px;}
+  .qr-modal .qr-subtitle{font-size:0.85rem;color:var(--muted);margin-bottom:20px;}
+  .qr-box{display:inline-block;padding:14px;background:#fff;border:2px solid #ede9fe;border-radius:14px;margin-bottom:16px;}
+  .qr-amount{font-family:'DM Mono',monospace;font-size:2rem;font-weight:700;color:var(--purple);margin-bottom:4px;}
+  .qr-upi{font-size:0.8rem;color:var(--muted);margin-bottom:20px;word-break:break-all;}
+  .qr-note{background:#ede9fe;color:#5b21b6;border-radius:10px;padding:9px 14px;font-size:0.82rem;margin-bottom:20px;line-height:1.5;}
+  .qr-close{width:100%;padding:13px;background:var(--purple);color:#fff;border:none;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;}
+  .qr-close:hover{background:#6d28d9;}
+
+  /* PRINT */
+  #printArea{display:none;}
+  @media print{
+    body>*{display:none !important;}
+    #printArea{display:block !important;font-family:Arial,sans-serif;color:#000;padding:28px;}
+    .inv-header{text-align:center;border-bottom:2px solid #1a3a8f;padding-bottom:13px;margin-bottom:16px;}
+    .inv-header h2{font-size:1.35rem;color:#1a3a8f;}
+    .inv-header p{font-size:0.82rem;color:#555;}
+    .inv-meta{display:flex;justify-content:space-between;margin-bottom:15px;font-size:0.84rem;}
+    #printArea table{width:100%;border-collapse:collapse;font-size:0.87rem;}
+    #printArea th{background:#e8eeff;padding:7px 10px;text-align:left;border:1px solid #ccd6ff;}
+    #printArea td{padding:7px 10px;border-bottom:1px solid #dde2f0;}
+    .inv-totals{margin-top:13px;border-top:2px solid #1a3a8f;padding-top:10px;text-align:right;}
+    .inv-grand{font-size:1.15rem;font-weight:700;color:#1a3a8f;margin-top:4px;}
+    .inv-pay{margin-top:6px;font-size:0.9rem;font-weight:600;}
+    .inv-footer{margin-top:20px;text-align:center;font-size:0.76rem;color:#888;}
+    .inv-qr-section{margin-top:18px;text-align:center;border-top:1px dashed #aaa;padding-top:16px;}
+    .inv-qr-section h4{font-size:0.95rem;color:#7c3aed;margin-bottom:8px;}
+    .inv-qr-section p{font-size:0.78rem;color:#555;margin-top:6px;}
+    .inv-qr-section .qr-amt-print{font-size:1.1rem;font-weight:700;color:#7c3aed;margin-bottom:6px;}
+  }
+
+  .toast{position:fixed;bottom:28px;right:28px;background:var(--blue);color:#fff;padding:12px 22px;border-radius:12px;font-weight:600;font-size:0.92rem;box-shadow:0 8px 24px rgba(26,58,143,0.25);z-index:9999;transition:opacity 0.4s;display:none;}
+  .toast.green{background:var(--green);}
+  .toast.red{background:var(--red);}
+
+  .empty{text-align:center;padding:36px;color:var(--muted);}
+  .empty .icon{font-size:2.8rem;margin-bottom:10px;}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;justify-content:center;align-items:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:#fff;border-radius:18px;padding:30px;max-width:500px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,0.2);max-height:90vh;overflow-y:auto;}
+  .modal h3{font-size:1.1rem;font-weight:700;color:var(--blue);margin-bottom:16px;}
+  .modal-actions{display:flex;gap:12px;margin-top:20px;justify-content:flex-end;}
+
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+
+  @media(max-width:800px){
+    .main{padding:14px;}
+    .grid2,.grid3,.grid4{grid-template-columns:1fr;}
+    .form-row,.form-row3{grid-template-columns:1fr;}
+    .header{padding:14px 16px;}
+    .header h1{font-size:1.05rem;}
+    .bill-actions{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3>✏️ Edit Product</h3>
+    <input type="hidden" id="editIdx">
+    <div class="form-row">
+      <div class="fg"><label>Product Code</label><input type="text" id="editCode"></div>
+      <div class="fg"><label>Product Name</label><input type="text" id="editName"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Price (₹)</label><input type="number" id="editPrice" step="0.01" min="0"></div>
+      <div class="fg"><label>Stock</label><input type="number" id="editStock" min="0"></div>
+    </div>
+    <div class="fg">
+      <label>Product Discount (%)</label>
+      <input type="number" id="editDiscount" min="0" max="100" step="0.5" placeholder="0">
+      <div class="hint">💡 Saved with product — applied automatically every time this product is added to a bill.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-blue" onclick="saveEdit()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR PAYMENT MODAL -->
+<div class="qr-modal-overlay" id="qrModal">
+  <div class="qr-modal">
+    <h3>📱 Online / UPI Payment</h3>
+    <div class="qr-subtitle">Ask customer to scan the QR code below</div>
+    <div class="qr-amount" id="qrAmount">₹0.00</div>
+    <div class="qr-box">
+      <div id="qrCodeDisplay"></div>
+    </div>
+    <div class="qr-upi">UPI ID: dhodiaditya93-2@okhdfcbank</div>
+    <div class="qr-note">
+      📌 After the customer pays, confirm the payment in your UPI app before closing this screen.
+    </div>
+    <button class="qr-close" onclick="closeQrModal()">✅ Payment Confirmed — Close</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>🛒 Aditya Stationary &amp; General Store</h1>
+      <small>Sanjan, Valsad, Gujarat | +91 88664 55324</small>
+    </div>
+    <div class="header-right" id="clock"></div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showTab('inventory',this)">📦 Inventory</button>
+    <button class="nav-btn" onclick="showTab('billing',this)">🧾 Billing</button>
+    <button class="nav-btn" onclick="showTab('history',this)">📋 History</button>
+  </div>
+
+  <div class="main">
+
+    <!-- ========== INVENTORY ========== -->
+    <div class="tab active" id="tab-inventory">
+      <div class="grid2" style="margin-bottom:22px;">
+        <div class="card">
+          <h3>➕ Add New Product</h3>
+          <div class="form-row">
+            <div class="fg"><label>Product Code *</label><input type="text" id="prodCode" placeholder="PEN001"></div>
+            <div class="fg"><label>Product Name *</label><input type="text" id="prodName" placeholder="Blue Ball Pen"></div>
+          </div>
+          <div class="form-row3">
+            <div class="fg">
+              <label>Price (₹) *</label>
+              <input type="number" id="prodPrice" placeholder="10" step="0.01" min="0">
+            </div>
+            <div class="fg">
+              <label>Stock Qty *</label>
+              <input type="number" id="prodStock" placeholder="100" min="0">
+            </div>
+            <div class="fg">
+              <label>Discount %</label>
+              <input type="number" id="prodDiscount" placeholder="0" min="0" max="100" step="0.5">
+              <div class="hint">Auto-applied at billing</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:4px;">
+            <button class="btn btn-blue" onclick="addProduct()">➕ Add Product</button>
+            <button class="btn btn-ghost" onclick="addSamples()">🧪 Load Samples</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🔍 Search Inventory</h3>
+          <div class="search-wrap fg">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" type="text" id="invSearch" placeholder="Search by name or code..." oninput="renderProducts()">
+          </div>
+          <div id="invStats" style="font-size:0.88rem;color:var(--muted);margin-top:6px;"></div>
+          <div class="info-box">
+            💡 <strong>Per-Product Discount:</strong> Set a discount % for each product when adding or editing it. The discount is saved in inventory and auto-applied every time that product is billed — no need to set it again!
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📦 Products List</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th><th>Product Name</th><th>MRP (₹)</th>
+                <th>Discount</th><th>Billing Price</th>
+                <th>Stock</th><th>Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody">
+              <tr><td colspan="8"><div class="empty"><div class="icon">📦</div>No products yet. Add one!</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== BILLING ========== -->
+    <div class="tab" id="tab-billing">
+      <div class="grid2" style="margin-bottom:22px;">
+
+        <div class="card">
+          <h3>👤 Customer Details</h3>
+          <div class="fg"><label>Customer Name</label><input type="text" id="custName" placeholder="Walk-in Customer"></div>
+          <div class="form-row">
+            <div class="fg"><label>Class / Standard</label><input type="text" id="custClass" placeholder="10th / College"></div>
+            <div class="fg"><label>Phone</label><input type="tel" id="custPhone" placeholder="98XXXXXXXX"></div>
+          </div>
+          <div class="fg" style="margin-bottom:0;">
+            <label>Payment Method</label>
+            <div class="payment-toggle">
+              <button class="pay-btn cash-on" id="payCash" onclick="setPayment('cash')">💵 Cash</button>
+              <button class="pay-btn" id="payOnline" onclick="setPayment('online')">📱 Online / UPI</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🔍 Search &amp; Add Products</h3>
+          <div class="search-wrap fg">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" type="text" id="billSearch" placeholder="Type product name or code..." oninput="searchBilling()">
+          </div>
+          <div class="sr-list" id="billSearchResults"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🛒 Bill Items <span id="billItemCount" style="font-size:0.8rem;font-weight:400;color:var(--muted);"></span></h3>
+        <div class="bill-items-list" id="billItemsList">
+          <div class="empty"><div class="icon">🛒</div>Search and add products above</div>
+        </div>
+        <div class="totals-box">
+          <div class="totals-row"><span>Subtotal (MRP)</span><span id="subTotal">₹0.00</span></div>
+          <div class="totals-row"><span>Product Discounts</span><span id="discAmt" style="color:#86efac;">−₹0.00</span></div>
+          <div class="totals-row final"><span>TOTAL</span><span id="grandTotal">₹0.00</span></div>
+        </div>
+        <div class="bill-actions">
+          <button class="btn btn-green" style="flex:2;justify-content:center;" onclick="generateBill(false)">✅ Save Bill</button>
+          <button class="btn btn-blue" style="flex:2;justify-content:center;" onclick="generateBill(true)">🖨️ Save &amp; Print</button>
+          <button class="btn btn-red btn-sm" onclick="clearBill()">🗑 Clear</button>
+        </div>
+        <div class="bill-hint">Bill saves automatically to history. Print only when customer needs a receipt.</div>
+      </div>
+    </div>
+
+    <!-- ========== HISTORY ========== -->
+    <div class="tab" id="tab-history">
+      <div class="grid4" style="margin-bottom:22px;">
+        <div class="stat-card">
+          <div class="stat-label">Today's Sales</div>
+          <div class="stat-value" id="statToday">₹0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Today's Bills</div>
+          <div class="stat-value" id="statBills">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">💵 Cash Revenue</div>
+          <div class="stat-value" id="statCash" style="color:var(--green);">₹0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">📱 Online / UPI</div>
+          <div class="stat-value" id="statOnline" style="color:var(--purple);">₹0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📋 Bill History</h3>
+        <div class="hist-toolbar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" type="text" id="histSearch" placeholder="Search customer, bill no, item..." oninput="renderHistory()">
+          </div>
+          <button class="filter-btn active" id="fAll"    onclick="setFilter('all')">All</button>
+          <button class="filter-btn"        id="fToday"  onclick="setFilter('today')">Today</button>
+          <button class="filter-btn"        id="fCash"   onclick="setFilter('cash')">💵 Cash</button>
+          <button class="filter-btn"        id="fOnline" onclick="setFilter('online')">📱 Online</button>
+          <button class="btn btn-green btn-sm" onclick="exportExcel()">📊 Export Excel</button>
+        </div>
+        <div id="billHistoryList"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ========== STATE ==========
+let products   = JSON.parse(localStorage.getItem('as_products') || '[]');
+let bills      = JSON.parse(localStorage.getItem('as_bills')    || '[]');
+let billItems  = [];
+let payMode    = 'cash';
+let histFilter = 'all';
+
+const UPI_ID   = 'dhodiaditya93-2@okhdfcbank';
+const UPI_NAME = 'Aditya Stationary';
+
+// ========== CLOCK ==========
+function tick(){
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    n.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}) +
+    ' | ' + n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tick(); setInterval(tick,1000);
+
+// ========== TABS ==========
+function showTab(name,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='inventory') renderProducts();
+  if(name==='history')   renderHistory();
+}
+
+// ========== TOAST ==========
+let tTimer;
+function toast(msg,type=''){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast '+type; el.style.display='block';
+  clearTimeout(tTimer);
+  tTimer=setTimeout(()=>{el.style.opacity='0';setTimeout(()=>{el.style.display='none';el.style.opacity='1';},400);},2800);
+}
+
+// ========== SAVE ==========
+function saveData(){
+  localStorage.setItem('as_products',JSON.stringify(products));
+  localStorage.setItem('as_bills',JSON.stringify(bills));
+}
+
+// ========== PAYMENT ==========
+function setPayment(m){
+  payMode=m;
+  document.getElementById('payCash').className   = 'pay-btn' + (m==='cash'   ? ' cash-on'   : '');
+  document.getElementById('payOnline').className = 'pay-btn' + (m==='online' ? ' online-on' : '');
+}
+
+// ========== UPI QR ==========
+function buildUpiString(amount){
+  // Standard UPI deep-link format
+  return `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(UPI_NAME)}&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Payment to '+UPI_NAME)}`;
+}
+
+let qrInstance = null;
+
+function showQrModal(amount){
+  document.getElementById('qrAmount').textContent = '₹' + amount.toFixed(2);
+  const container = document.getElementById('qrCodeDisplay');
+  container.innerHTML = '';
+  const upiStr = buildUpiString(amount);
+  qrInstance = new QRCode(container, {
+    text: upiStr,
+    width: 200,
+    height: 200,
+    colorDark: '#4c1d95',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+  document.getElementById('qrModal').classList.add('open');
+}
+
+function closeQrModal(){
+  document.getElementById('qrModal').classList.remove('open');
+}
+
+// Generate QR as data-url for printing
+function generateQrDataUrl(amount, callback){
+  const tmp = document.createElement('div');
+  tmp.style.cssText = 'position:absolute;left:-9999px;top:-9999px;';
+  document.body.appendChild(tmp);
+  const upiStr = buildUpiString(amount);
+  const qr = new QRCode(tmp, {
+    text: upiStr,
+    width: 160,
+    height: 160,
+    colorDark: '#4c1d95',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+  setTimeout(()=>{
+    const img = tmp.querySelector('img') || tmp.querySelector('canvas');
+    let dataUrl = '';
+    if(img && img.tagName==='IMG') dataUrl = img.src;
+    else if(img && img.tagName==='CANVAS') dataUrl = img.toDataURL();
+    document.body.removeChild(tmp);
+    callback(dataUrl);
+  }, 300);
+}
+
+// ========== PRODUCTS ==========
+function addProduct(){
+  const code     = document.getElementById('prodCode').value.trim().toUpperCase();
+  const name     = document.getElementById('prodName').value.trim();
+  const price    = parseFloat(document.getElementById('prodPrice').value);
+  const stock    = parseInt(document.getElementById('prodStock').value);
+  const discount = parseFloat(document.getElementById('prodDiscount').value) || 0;
+
+  if(!code||!name||isNaN(price)||isNaN(stock)){toast('Fill all required fields!','red');return;}
+  if(price<0||stock<0){toast('Price/Stock cannot be negative','red');return;}
+  if(discount<0||discount>100){toast('Discount must be 0–100','red');return;}
+  if(products.find(p=>p.code===code)){toast('Product code already exists!','red');return;}
+
+  products.push({code,name,price,stock,discount});
+  saveData(); renderProducts(); clearAddForm();
+  toast('Product added: '+name,'green');
+}
+
+function clearAddForm(){
+  ['prodCode','prodName','prodPrice','prodStock','prodDiscount'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('prodCode').focus();
+}
+
+function addSamples(){
+  const s=[
+    {code:'PEN001',name:'Blue Ball Pen',price:10,stock:100,discount:0},
+    {code:'PEN002',name:'Black Ball Pen',price:12,stock:80,discount:0},
+    {code:'PEN003',name:'Red Ball Pen',price:10,stock:60,discount:0},
+    {code:'NBK001',name:'A4 Notebook 100pg',price:50,stock:50,discount:5},
+    {code:'NBK002',name:'A5 Notebook 200pg',price:80,stock:30,discount:5},
+    {code:'PCL001',name:'HB Pencil',price:5,stock:200,discount:0},
+    {code:'ERS001',name:'Eraser (Nataraj)',price:8,stock:75,discount:0},
+    {code:'SHR001',name:'Sharpener',price:12,stock:60,discount:0},
+    {code:'GEO001',name:'Geometry Box',price:150,stock:25,discount:10},
+    {code:'PAP001',name:'A4 Paper Ream (500)',price:250,stock:20,discount:0},
+    {code:'MAR001',name:'Marker Set (6 color)',price:90,stock:35,discount:5},
+    {code:'HIL001',name:'Highlighter Yellow',price:25,stock:45,discount:0},
+    {code:'SCI001',name:'Scissors (School)',price:40,stock:20,discount:0},
+    {code:'GUE001',name:'Glue Stick',price:30,stock:50,discount:0},
+    {code:'SKT001',name:'Sketch Pen Set (12)',price:60,stock:40,discount:10},
+  ];
+  let added=0;
+  s.forEach(p=>{ if(!products.find(x=>x.code===p.code)){products.push(p);added++;} });
+  saveData(); renderProducts();
+  toast(added+' sample products loaded!','green');
+}
+
+function renderProducts(){
+  const q=(document.getElementById('invSearch').value||'').toLowerCase();
+  const f=products.filter(p=>p.name.toLowerCase().includes(q)||p.code.toLowerCase().includes(q));
+  document.getElementById('invStats').textContent=`Showing ${f.length} of ${products.length} products`;
+  const tbody=document.getElementById('productsTableBody');
+  if(f.length===0){
+    tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="icon">📦</div>${products.length===0?'No products yet. Add one or load samples.':'No match found.'}</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML=f.map(p=>{
+    const idx=products.indexOf(p);
+    const disc=p.discount||0;
+    const eff=p.price*(1-disc/100);
+    let badge,lbl;
+    if(p.stock===0){badge='badge-red';lbl='Out of Stock';}
+    else if(p.stock<10){badge='badge-orange';lbl='Low Stock';}
+    else{badge='badge-green';lbl='In Stock';}
+    return `<tr>
+      <td style="font-family:'DM Mono',monospace;font-size:0.85rem;">${esc(p.code)}</td>
+      <td style="font-weight:600;">${esc(p.name)}</td>
+      <td style="font-family:'DM Mono',monospace;">₹${p.price.toFixed(2)}</td>
+      <td>${disc>0?`<span class="badge badge-purple">${disc}% off</span>`:`<span style="color:var(--muted);font-size:0.82rem;">None</span>`}</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--green);font-weight:600;">₹${eff.toFixed(2)}</td>
+      <td style="font-family:'DM Mono',monospace;">${p.stock}</td>
+      <td><span class="badge ${badge}">${lbl}</span></td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="openEdit(${idx})">✏️ Edit</button>
+        <button class="btn btn-red btn-sm" style="margin-left:6px;" onclick="deleteProduct(${idx})">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function deleteProduct(idx){
+  if(!confirm(`Delete "${products[idx].name}"?`))return;
+  products.splice(idx,1); saveData(); renderProducts();
+  toast('Product deleted','red');
+}
+
+function openEdit(idx){
+  const p=products[idx];
+  document.getElementById('editIdx').value     = idx;
+  document.getElementById('editCode').value    = p.code;
+  document.getElementById('editName').value    = p.name;
+  document.getElementById('editPrice').value   = p.price;
+  document.getElementById('editStock').value   = p.stock;
+  document.getElementById('editDiscount').value= p.discount||0;
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEditModal(){ document.getElementById('editModal').classList.remove('open'); }
+function saveEdit(){
+  const idx     = parseInt(document.getElementById('editIdx').value);
+  const code    = document.getElementById('editCode').value.trim().toUpperCase();
+  const name    = document.getElementById('editName').value.trim();
+  const price   = parseFloat(document.getElementById('editPrice').value);
+  const stock   = parseInt(document.getElementById('editStock').value);
+  const discount= parseFloat(document.getElementById('editDiscount').value)||0;
+  if(!code||!name||isNaN(price)||isNaN(stock)){toast('Fill all fields!','red');return;}
+  if(discount<0||discount>100){toast('Discount must be 0–100','red');return;}
+  if(products.findIndex((p,i)=>p.code===code&&i!==idx)!==-1){toast('Code already in use!','red');return;}
+  products[idx]={code,name,price,stock,discount};
+  saveData(); renderProducts(); closeEditModal();
+  toast('Product updated!','green');
+}
+
+// ========== BILLING ==========
+function searchBilling(){
+  const q=document.getElementById('billSearch').value.toLowerCase().trim();
+  const cont=document.getElementById('billSearchResults');
+  if(!q){cont.innerHTML='';return;}
+  const m=products.filter(p=>(p.name.toLowerCase().includes(q)||p.code.toLowerCase().includes(q))&&p.stock>0).slice(0,8);
+  if(m.length===0){
+    cont.innerHTML=`<div style="padding:10px;color:var(--muted);font-size:0.88rem;">No products found or all out of stock.</div>`;
+    return;
+  }
+  cont.innerHTML=m.map(p=>{
+    const idx=products.indexOf(p);
+    const disc=p.discount||0;
+    const eff=p.price*(1-disc/100);
+    return `<div class="sr-item" onclick="addToBill(${idx})">
+      <div>
+        <div class="sr-name">${esc(p.name)}</div>
+        <div class="sr-meta">Code: ${esc(p.code)} &nbsp;|&nbsp; Stock: ${p.stock}</div>
+        ${disc>0?`<div class="sr-disc">✂️ ${disc}% off → ₹${eff.toFixed(2)}/unit</div>`:''}
+      </div>
+      <div class="sr-price">
+        <div>₹${p.price.toFixed(2)}</div>
+        ${disc>0?`<div style="font-size:0.72rem;color:var(--green);">Bill: ₹${eff.toFixed(2)}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addToBill(prodIdx){
+  const p=products[prodIdx];
+  const ex=billItems.find(b=>b.prodIdx===prodIdx);
+  if(ex){
+    if(ex.qty>=p.stock){toast('Stock limit reached!','red');return;}
+    ex.qty++;
+  } else {
+    billItems.push({prodIdx,name:p.name,price:p.price,discount:p.discount||0,qty:1});
+  }
+  document.getElementById('billSearch').value='';
+  document.getElementById('billSearchResults').innerHTML='';
+  renderBill();
+  toast('Added: '+p.name,'green');
+}
+
+function changeBillQty(i,d){
+  if(!billItems[i])return;
+  billItems[i].qty+=d;
+  if(billItems[i].qty<=0){ billItems.splice(i,1); }
+  else {
+    const max=products[billItems[i].prodIdx]?.stock||999;
+    if(billItems[i].qty>max){billItems[i].qty=max;toast('Max stock reached','red');}
+  }
+  renderBill();
+}
+
+function removeBillItem(i){ billItems.splice(i,1); renderBill(); }
+
+function renderBill(){
+  const list=document.getElementById('billItemsList');
+  if(billItems.length===0){
+    list.innerHTML=`<div class="empty"><div class="icon">🛒</div>Search and add products above</div>`;
+    document.getElementById('billItemCount').textContent='';
+  } else {
+    document.getElementById('billItemCount').textContent=`— ${billItems.length} item(s)`;
+    list.innerHTML=billItems.map((b,i)=>{
+      const disc=b.discount||0;
+      const eff=b.price*(1-disc/100);
+      const total=eff*b.qty;
+      return `<div class="bill-row">
+        <div class="bill-row-info">
+          <div class="bill-row-name">${esc(b.name)}</div>
+          ${disc>0?`<div class="bill-disc-tag">✂️ ${disc}% off → ₹${eff.toFixed(2)}/unit</div>`:''}
+        </div>
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="changeBillQty(${i},-1)">−</button>
+          <span class="qty-val">${b.qty}</span>
+          <button class="qty-btn" onclick="changeBillQty(${i},1)">+</button>
+        </div>
+        <div class="bill-row-price">₹${total.toFixed(2)}</div>
+        <button class="btn btn-red btn-sm" onclick="removeBillItem(${i})">✕</button>
+      </div>`;
+    }).join('');
+  }
+  calcTotal();
+}
+
+function calcTotal(){
+  let sub=0, saved=0;
+  billItems.forEach(b=>{
+    const disc=b.discount||0;
+    const eff=b.price*(1-disc/100);
+    sub+=b.price*b.qty;
+    saved+=(b.price-eff)*b.qty;
+  });
+  document.getElementById('subTotal').textContent  = '₹'+sub.toFixed(2);
+  document.getElementById('discAmt').textContent   = saved>0?'−₹'+saved.toFixed(2):'−₹0.00';
+  document.getElementById('grandTotal').textContent= '₹'+(sub-saved).toFixed(2);
+}
+
+function clearBill(){
+  if(billItems.length===0)return;
+  if(!confirm('Clear all bill items?'))return;
+  billItems=[]; renderBill();
+  toast('Bill cleared');
+}
+
+function generateBill(doPrint){
+  if(billItems.length===0){toast('Add at least one product!','red');return;}
+
+  const custName  = document.getElementById('custName').value.trim()||'Walk-in Customer';
+  const custClass = document.getElementById('custClass').value.trim()||'—';
+  const custPhone = document.getElementById('custPhone').value.trim()||'—';
+  const now       = new Date();
+  const billNo    = 'INV'+Date.now();
+
+  let sub=0, saved=0;
+  const items=billItems.map(b=>{
+    const disc=b.discount||0;
+    const eff = +(b.price*(1-disc/100)).toFixed(2);
+    const lineMRP   = +(b.price*b.qty).toFixed(2);
+    const lineTotal = +(eff*b.qty).toFixed(2);
+    sub   += lineMRP;
+    saved += +(lineMRP-lineTotal).toFixed(2);
+    return {name:b.name,price:b.price,discount:disc,effPrice:eff,qty:b.qty,lineMRP,lineTotal};
+  });
+  const grand = +(sub-saved).toFixed(2);
+
+  // Deduct stock
+  billItems.forEach(b=>{ products[b.prodIdx].stock -= b.qty; });
+
+  const bill={billNo,custName,custClass,custPhone,payment:payMode,
+    subtotal:+sub.toFixed(2), discAmt:+saved.toFixed(2), total:grand,
+    date:now.toISOString(), items};
+  bills.unshift(bill);
+  saveData();
+
+  // Reset
+  const savedBill = bill;
+  billItems=[];
+  renderBill();
+  ['custName','custClass','custPhone'].forEach(id=>document.getElementById(id).value='');
+  setPayment('cash');
+
+  if(payMode === 'online' || savedBill.payment === 'online'){
+    // Show QR modal on screen
+    showQrModal(grand);
+    toast('Bill saved! Show QR for payment 📱','green');
+    if(doPrint){
+      // Print after QR modal is shown — user closes QR then print auto-triggers
+      // We store the bill for deferred print
+      window._pendingPrintBill = savedBill;
+    }
+  } else {
+    toast(doPrint?'Saved & printing…':'Bill saved ✅','green');
+    if(doPrint) printInvoice(savedBill);
+  }
+}
+
+// Override closeQrModal to also trigger print if pending
+function closeQrModal(){
+  document.getElementById('qrModal').classList.remove('open');
+  if(window._pendingPrintBill){
+    const b = window._pendingPrintBill;
+    window._pendingPrintBill = null;
+    printInvoice(b);
+  }
+}
+
+function printInvoice(b){
+  if(b.payment === 'online'){
+    // Generate QR image then print
+    generateQrDataUrl(b.total, function(qrDataUrl){
+      buildAndPrint(b, qrDataUrl);
+    });
+  } else {
+    buildAndPrint(b, null);
+  }
+}
+
+function buildAndPrint(b, qrDataUrl){
+  const dateStr = new Date(b.date).toLocaleString('en-IN');
+  const rows = b.items.map(i=>`<tr>
+    <td>${esc(i.name)}</td>
+    <td style="text-align:center;">${i.qty}</td>
+    <td style="text-align:right;">₹${i.price.toFixed(2)}</td>
+    <td style="text-align:center;">${i.discount>0?i.discount+'%':'—'}</td>
+    <td style="text-align:right;">₹${i.effPrice.toFixed(2)}</td>
+    <td style="text-align:right;">₹${i.lineTotal.toFixed(2)}</td>
+  </tr>`).join('');
+  const payLabel = b.payment==='online'?'📱 Online / UPI':'💵 Cash';
+
+  const qrSection = (b.payment === 'online' && qrDataUrl) ? `
+    <div class="inv-qr-section">
+      <h4>📱 Pay via UPI / QR Code</h4>
+      <div class="qr-amt-print">Amount: ₹${b.total.toFixed(2)}</div>
+      <img src="${qrDataUrl}" width="140" height="140" style="display:block;margin:0 auto;" alt="UPI QR Code">
+      <p>UPI ID: ${UPI_ID}</p>
+      <p style="margin-top:4px;">Scan with any UPI app — PhonePe, GPay, Paytm, etc.</p>
+    </div>` : '';
+
+  document.getElementById('printArea').innerHTML=`
+    <div class="inv-header">
+      <h2>🛒 Aditya Stationary &amp; General Store</h2>
+      <p>Sanjan, Valsad, Gujarat | +91 88664 55324</p>
+    </div>
+    <div class="inv-meta">
+      <div><strong>Bill No:</strong> ${b.billNo}<br><strong>Date:</strong> ${dateStr}</div>
+      <div style="text-align:right;">
+        <strong>Customer:</strong> ${esc(b.custName)}<br>
+        <strong>Class:</strong> ${esc(b.custClass)}<br>
+        <strong>Phone:</strong> ${esc(b.custPhone)}
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Product</th><th style="text-align:center;">Qty</th><th style="text-align:right;">MRP</th><th style="text-align:center;">Disc%</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amount</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="inv-totals">
+      <div>Subtotal (MRP): ₹${b.subtotal.toFixed(2)}</div>
+      ${b.discAmt>0?`<div>Total Discount: −₹${b.discAmt.toFixed(2)}</div>`:''}
+      <div class="inv-grand">TOTAL: ₹${b.total.toFixed(2)}</div>
+      <div class="inv-pay">Payment: ${payLabel}</div>
+    </div>
+    ${qrSection}
+    <div class="inv-footer">Thank you for shopping at Aditya Stationary!</div>`;
+
+  setTimeout(()=>window.print(), 400);
+}
+
+// ========== HISTORY ==========
+function setFilter(f){
+  histFilter=f;
+  ['all','today','cash','online'].forEach(x=>{
+    const id='f'+x.charAt(0).toUpperCase()+x.slice(1);
+    const el=document.getElementById(id);
+    if(el) el.className='filter-btn'+(f===x?' active':'');
+  });
+  renderHistory();
+}
+
+function renderHistory(){
+  const q     = (document.getElementById('histSearch').value||'').toLowerCase();
+  const today = new Date().toDateString();
+
+  const todayBills  = bills.filter(b=>new Date(b.date).toDateString()===today);
+  const todaySales  = todayBills.reduce((s,b)=>s+b.total,0);
+  const cashSales   = bills.filter(b=>b.payment==='cash').reduce((s,b)=>s+b.total,0);
+  const onlineSales = bills.filter(b=>b.payment==='online').reduce((s,b)=>s+b.total,0);
+
+  document.getElementById('statToday').textContent  = '₹'+todaySales.toFixed(0);
+  document.getElementById('statBills').textContent  = todayBills.length;
+  document.getElementById('statCash').textContent   = '₹'+cashSales.toFixed(0);
+  document.getElementById('statOnline').textContent = '₹'+onlineSales.toFixed(0);
+
+  const filtered = bills.filter(b=>{
+    const mq = !q || b.custName.toLowerCase().includes(q) || b.billNo.toLowerCase().includes(q) ||
+                b.items.some(i=>i.name.toLowerCase().includes(q));
+    const mf = histFilter==='all' ||
+               (histFilter==='today' && new Date(b.date).toDateString()===today) ||
+               (histFilter===b.payment);
+    return mq&&mf;
+  });
+
+  const cont = document.getElementById('billHistoryList');
+  if(filtered.length===0){
+    cont.innerHTML=`<div class="empty"><div class="icon">📋</div>No bills found.</div>`;
+    return;
+  }
+
+  cont.innerHTML = filtered.map(b=>{
+    const realIdx  = bills.indexOf(b);
+    const dateStr  = new Date(b.date).toLocaleString('en-IN');
+    const summary  = b.items.map(i=>`${i.name} ×${i.qty}`).join(', ');
+    const payBadge = b.payment==='online'
+      ? `<span class="badge badge-purple">📱 Online</span>`
+      : `<span class="badge badge-green">💵 Cash</span>`;
+    return `<div class="bill-card">
+      <div class="bill-card-left">
+        <h4>${esc(b.custName)} ${b.custClass!=='—'?`<span style="font-weight:400;color:var(--muted);font-size:0.83rem;">(${esc(b.custClass)})</span>`:''}</h4>
+        <p>${dateStr} &nbsp;|&nbsp; ${b.billNo} &nbsp;|&nbsp; ${payBadge}</p>
+        <p style="margin-top:4px;max-width:530px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.79rem;">${esc(summary)}</p>
+        ${b.discAmt>0?`<p style="margin-top:3px;font-size:0.78rem;color:var(--green);">✂️ Customer saved ₹${b.discAmt.toFixed(2)}</p>`:''}
+      </div>
+      <div class="bill-card-right">
+        <div class="bill-total-amt">₹${b.total.toFixed(2)}</div>
+        <div style="display:flex;gap:6px;margin-top:8px;justify-content:flex-end;">
+          <button class="btn btn-ghost btn-sm" onclick="reprintBill(${realIdx})">🖨 Print</button>
+          <button class="btn btn-red btn-sm"   onclick="deleteBill(${realIdx})">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function reprintBill(idx){ printInvoice(bills[idx]); }
+function deleteBill(idx){
+  if(!confirm('Delete this bill?'))return;
+  bills.splice(idx,1); saveData(); renderHistory();
+  toast('Bill deleted','red');
+}
+
+// ========== EXCEL EXPORT ==========
+function exportExcel(){
+  if(bills.length===0){toast('No bills to export!','red');return;}
+
+  const sumData=[['Bill No','Date & Time','Customer Name','Class','Phone','Payment','MRP Total (₹)','Discount (₹)','Grand Total (₹)']];
+  bills.forEach(b=>sumData.push([
+    b.billNo, new Date(b.date).toLocaleString('en-IN'),
+    b.custName, b.custClass, b.custPhone,
+    b.payment==='online'?'Online/UPI':'Cash',
+    b.subtotal.toFixed(2), b.discAmt.toFixed(2), b.total.toFixed(2)
+  ]));
+
+  const lineData=[['Bill No','Date','Customer','Product','MRP (₹)','Discount %','Billing Rate (₹)','Qty','Line Total (₹)','Payment']];
+  bills.forEach(b=>b.items.forEach(i=>lineData.push([
+    b.billNo, new Date(b.date).toLocaleString('en-IN'), b.custName,
+    i.name, i.price.toFixed(2), i.discount||0,
+    i.effPrice.toFixed(2), i.qty, i.lineTotal.toFixed(2),
+    b.payment==='online'?'Online/UPI':'Cash'
+  ])));
+
+  const invData=[['Code','Product Name','MRP (₹)','Discount %','Billing Price (₹)','Stock','Status']];
+  products.forEach(p=>{
+    const disc=p.discount||0;
+    const eff=p.price*(1-disc/100);
+    const st=p.stock===0?'Out of Stock':p.stock<10?'Low Stock':'In Stock';
+    invData.push([p.code,p.name,p.price.toFixed(2),disc,eff.toFixed(2),p.stock,st]);
+  });
+
+  const wb=XLSX.utils.book_new();
+  const wsSummary=XLSX.utils.aoa_to_sheet(sumData);
+  wsSummary['!cols']=[{wch:18},{wch:22},{wch:20},{wch:12},{wch:14},{wch:12},{wch:14},{wch:14},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,wsSummary,'Bills Summary');
+
+  const wsLine=XLSX.utils.aoa_to_sheet(lineData);
+  wsLine['!cols']=[{wch:18},{wch:20},{wch:18},{wch:24},{wch:10},{wch:12},{wch:14},{wch:6},{wch:14},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,wsLine,'Line Items');
+
+  const wsInv=XLSX.utils.aoa_to_sheet(invData);
+  wsInv['!cols']=[{wch:12},{wch:26},{wch:10},{wch:12},{wch:16},{wch:8},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,wsInv,'Inventory');
+
+  const fname='Aditya_Stationary_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  XLSX.writeFile(wb,fname);
+  toast('Excel exported: '+fname,'green');
+}
+
+// ========== UTILS ==========
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ========== INIT ==========
+renderProducts();
+calcTotal();
+renderHistory();
+</script>
+</body>
+</html>
